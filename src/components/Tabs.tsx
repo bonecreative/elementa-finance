@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useDeck } from '../deck/DeckContext';
 
 export type Tab = { label: string; content: ReactNode };
 
@@ -12,6 +13,7 @@ export default function Tabs({
 }) {
   const pillId = useId();
   const reduce = useReducedMotion();
+  const { isStatic } = useDeck();
   const [active, setActive] = useState(defaultTab);
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -36,29 +38,39 @@ export default function Tabs({
     <div className="tabs">
       <div className="tabs-bar-row">
         <div className="tabs-bar" role="tablist" onKeyDown={onKeyDown}>
-          {tabs.map((t, i) => (
-            <button
-              key={i}
-              className={'tab' + (i === active ? ' on' : '')}
-              onClick={() => setActive(i)}
-              role="tab"
-              aria-selected={i === active}
-              tabIndex={i === active ? 0 : -1}
-            >
-              {i === active && (
-                <motion.span
-                  layoutId={pillId}
-                  className="tab-pill"
-                  transition={
-                    reduce
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 380, damping: 32 }
-                  }
-                />
-              )}
-              <span className="tab-label">{t.label}</span>
-            </button>
-          ))}
+          {tabs.map((t, i) =>
+            isStatic ? (
+              <span
+                key={i}
+                className={'tab' + (i === active ? ' on' : '')}
+                aria-current={i === active ? 'true' : undefined}
+              >
+                <span className="tab-label">{t.label}</span>
+              </span>
+            ) : (
+              <button
+                key={i}
+                className={'tab' + (i === active ? ' on' : '')}
+                onClick={() => setActive(i)}
+                role="tab"
+                aria-selected={i === active}
+                tabIndex={i === active ? 0 : -1}
+              >
+                {i === active && (
+                  <motion.span
+                    layoutId={pillId}
+                    className="tab-pill"
+                    transition={
+                      reduce
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 380, damping: 32 }
+                    }
+                  />
+                )}
+                <span className="tab-label">{t.label}</span>
+              </button>
+            )
+          )}
         </div>
       </div>
       <div className="tabs-panel">

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useDeck } from '../deck/DeckContext';
 
 export type AccordionItem = { title: string; body: ReactNode };
 
@@ -13,6 +14,7 @@ export default function Accordion({
   defaultOpen?: number | null;
 }) {
   const reduce = useReducedMotion();
+  const { isStatic } = useDeck();
   const [open, setOpen] = useState<number[]>(
     defaultOpen == null ? [] : [defaultOpen]
   );
@@ -31,15 +33,24 @@ export default function Accordion({
     <div className="accordion">
       {items.map((it, i) => (
         <div key={i} className={'acc-item mat' + (isOpen(i) ? ' open' : '')}>
-          <button
-            className="acc-head"
-            onClick={() => toggle(i)}
-            aria-expanded={isOpen(i)}
-          >
-            <span className="acc-index">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{it.title}</h3>
-            <span className="acc-plus" aria-hidden />
-          </button>
+          {/* Thumbnails wrap slides in a <button>; never nest one inside. */}
+          {isStatic ? (
+            <div className="acc-head">
+              <span className="acc-index">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{it.title}</h3>
+              <span className="acc-plus" aria-hidden />
+            </div>
+          ) : (
+            <button
+              className="acc-head"
+              onClick={() => toggle(i)}
+              aria-expanded={isOpen(i)}
+            >
+              <span className="acc-index">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{it.title}</h3>
+              <span className="acc-plus" aria-hidden />
+            </button>
+          )}
           <AnimatePresence initial={false}>
             {isOpen(i) && (
               <motion.div
