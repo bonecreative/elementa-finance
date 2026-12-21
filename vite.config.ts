@@ -5,6 +5,11 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+/* The repo ROOT is the published site (GitHub Pages, branch root).
+   The Vite entry is index.src.html, so builds never clobber the
+   committed root index.html. The studio still works in dev: Vite
+   serves the dev app at / and /studio falls back to it. */
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -66,6 +71,13 @@ function deckFilePlugin(): Plugin {
     name: 'deck-file',
     configureServer(server: ViteDevServer) {
       const filePath = path.join(server.config.root, rel);
+      /* Dev-only: the root index.html is the BUILT site (branch-root
+         publishing). Point the dev server at the source entry instead. */
+      server.middlewares.use((req, res, next) => {
+        const p = req.url?.split('?')[0];
+        if (p === '/' || p === '/index.html') req.url = '/index.src.html';
+        next();
+      });
       server.middlewares.use(async (req, res, next) => {
         const url = req.url?.split('?')[0];
 
@@ -144,13 +156,22 @@ function deckFilePlugin(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: './',
   plugins: [react(), deckFilePlugin()],
   resolve: {
     tsconfigPaths: true,
   },
-  build: {
-    outDir: 'docs',
-  },
-});
+  ...(command === 'build'
+    ? {
+        /* Publish straight to the repo root: the site is index.html plus
+           assets/ at the top of main. The source entry is index.src.html
+           so the build never overwrites the committed index.html. */
+        build: {
+          outDir: '.',
+          emptyOutDir: false,
+          rollupOptions: { input: path.resolve(__dirname, 'index.src.html') },
+        },
+      }
+    : {}),
+}));
