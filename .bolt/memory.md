@@ -23,16 +23,18 @@
 - Framework: Vite + React. Preserve built-in `resolve.tsconfigPaths: true`; do not add `vite-tsconfig-paths`. Use `@/` alias for imports (per `.bolt/prompt`).
 - Titles/headings use Title Case with small words lowercase mid-title; proper nouns capitalized (Elementa, Sooke, BrainStim, Stickleback Eatery, Rush Adventures, Adrift Floating Sauna).
 - "Cooper's Cove" fully removed; closing footer: "Elementa Wellness Adventure Retreat · 5449 Sooke Road, Sooke, BC".
-- **Deployment: GitHub Pages, deploy-from-branch (no GitHub Actions — user explicitly requested no Actions).** Build outputs to `docs/` folder, committed to repo; Pages Source = "Deploy from a branch", branch `main`, folder `/docs`. Workflow file removed.
-- Domain: subdomain `finance.elementahealing.com`. Build uses relative paths, so works under subdomain unchanged; CNAME file lives in `docs/`.
-- Rationale for subdomain: one GitHub Pages site serves one custom domain; main domain would need a separate repo/deployment.
-- **Maintenance implication:** since Pages serves committed `docs/`, deck changes require rebuilding and re-committing `docs/`. Site content is bundled at build time (no runtime fetch of `deck.json`), so `docs/` is self-contained.
+- **Deployment: GitHub Pages, deploy-from-branch with a FLAT site in the repo root of `main` — user explicitly rejected `docs/` folder builds and GitHub Actions.** Built `index.html` + `assets/` (CSS/JS) sit at the root alongside `CNAME` and `.nojekyll`.
+- Build mechanics: source entry renamed to `index.src.html`; Vite builds from it and a post-build step **copies** (not renames — a rename breaks repeat builds) the output to root `index.html`, keeping the source intact.
+- Dev server opens the editing studio from the source entry (`index.src.html`), not the built `index.html`, so the studio still works in preview.
+- Rationale for root publishing: root previously contained raw dev files causing a MIME error under Pages; now the root is the finished site.
+- Domain: subdomain `finance.elementahealing.com`; build uses relative paths so it works unchanged under the subdomain.
+- **Maintenance implication:** deck changes require a rebuild and committing updated root files to `main`. Content is bundled at build time (no runtime fetch of `deck.json`); root is self-contained.
 - Financial slides (16–20) adapted from user-attached deck to Elementa naming/heading style.
-- Deck validates: 25 slides, sequential positions, no duplicate IDs, all agenda links resolve; build passes.
+- Deck validates: 25 slides, sequential positions, no duplicate IDs, all agenda links resolve; build verified to repeat cleanly.
 
 ## Open questions & assumptions
 
-- User-side setup pending: set Pages source to branch `/docs`, set custom domain, and DNS CNAME record `finance` → `<user>.github.io`; HTTPS cert auto-issues after verification.
+- User-side setup: Pages source must be "Deploy from a branch" → `main` → `/ (root)`; custom domain and DNS CNAME record `finance` → `<user>.github.io`; HTTPS cert auto-issues after verification.
 - Whether `elementahealing.com` main domain will be served by a separate repo — unresolved.
 - Cover title retains ampersand ("Wellness & Adventure") while other slides omit it — inconsistency not flagged by user.
 - Concrete brand colors/typography tokens in `src/styles/tokens.css` not yet inspected.
